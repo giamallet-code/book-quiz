@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Genre Compatibility Quiz</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .quiz-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 700px;
+            width: 100%;
+            padding: 40px;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+        
+        .question {
+            margin-bottom: 30px;
+        }
+        
+        .question h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            line-weight: 1.4;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .option-button {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            padding: 15px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            font-size: 1em;
+            color: #333;
+        }
+        
+        .option-button:hover {
+            background: #e8e9ff;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+        
+        .start-button, .restart-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-top: 20px;
+        }
+        
+        .start-button:hover, .restart-button:hover {
+            transform: scale(1.05);
+        }
+        
+        .intro {
+            line-height: 1.6;
+            color: #555;
+        }
+        
+        .intro p {
+            margin-bottom: 15px;
+        }
+        
+        .results {
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .results h2 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        
+        .genre-match {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .genre-match h3 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+        
+        .why-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .why-section h4 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        
+        .why-section p {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        
+        .book-recommendations {
+            margin-top: 25px;
+        }
+        
+        .book-recommendations h4 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        
+        .book {
+            background: white;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+        }
+        
+        .book-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .book-author {
+            color: #666;
+            font-style: italic;
+            margin-bottom: 8px;
+        }
+        
+        .book-description {
+            color: #555;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const questions = [
+            {
+                id: 1,
+                question: "When you're scrolling through Netflix or a streaming service, what are you most likely to click on?",
+                options: [
+                    { text: "True crime documentaries or crime dramas", value: "mystery" },
+                    { text: "Sci-fi or fantasy shows with epic world-building", value: "scifi_fantasy" },
+                    { text: "Comedies or shows about everyday life", value: "contemporary" },
+                    { text: "Historical dramas or period pieces", value: "historical" },
+                    { text: "Thrillers or psychological horror", value: "thriller" }
+                ]
+            },
+            {
+                id: 2,
+                question: "If you had a free Saturday with no obligations, you'd probably:",
+                options: [
+                    { text: "Hang out with friends, maybe go to a game or concert", value: "contemporary" },
+                    { text: "Play video games or dive into a creative project", value: "scifi_fantasy" },
+                    { text: "Watch a documentary or learn something new", value: "historical" },
+                    { text: "Do something that gets your adrenaline going", value: "thriller" },
+                    { text: "Solve puzzles, play strategy games, or figure out how things work", value: "mystery" }
+                ]
+            },
+            {
+                id: 3,
+                question: "What kind of YouTube videos or podcasts do you actually finish?",
+                options: [
+                    { text: "Mystery/unsolved cases, conspiracy theories, investigations", value: "mystery" },
+                    { text: "Gaming, anime, comic book lore, or fantasy/sci-fi breakdowns", value: "scifi_fantasy" },
+                    { text: "Commentary on current events, social issues, or real life drama", value: "contemporary" },
+                    { text: "History deep-dives, war stories, or 'what really happened' videos", value: "historical" },
+                    { text: "Creepy stories, horror narrations, or intense survival stories", value: "thriller" }
+                ]
+            },
+            {
+                id: 4,
+                question: "When you get into an argument or debate (online or IRL), it's usually about:",
+                options: [
+                    { text: "Who's guilty/innocent, what really happened in a case or controversy", value: "mystery" },
+                    { text: "Which fictional universe is better, or hypothetical 'what if' scenarios", value: "scifi_fantasy" },
+                    { text: "Social issues, relationships, fairness, or current events", value: "contemporary" },
+                    { text: "What we can learn from history or how the past affects now", value: "historical" },
+                    { text: "Survival scenarios, ethics in extreme situations, or dark 'would you rather' questions", value: "thriller" }
+                ]
+            },
+            {
+                id: 5,
+                question: "If you had to write an essay for fun (weird hypothetical, I know), you'd write about:",
+                options: [
+                    { text: "Analyzing a crime, solving a mystery, or investigating something suspicious", value: "mystery" },
+                    { text: "Creating a new world, species, or exploring 'what if' technology/magic existed", value: "scifi_fantasy" },
+                    { text: "Real people's experiences, social commentary, or personal perspectives", value: "contemporary" },
+                    { text: "How a historical event really went down or its hidden impacts", value: "historical" },
+                    { text: "Psychological analysis of villains, survival tactics, or fear", value: "thriller" }
+                ]
+            },
+            {
+                id: 6,
+                question: "The best stories make you:",
+                options: [
+                    { text: "Want to solve something or figure out the truth", value: "mystery" },
+                    { text: "Escape to a completely different world", value: "scifi_fantasy" },
+                    { text: "Feel seen and understand yourself or others better", value: "contemporary" },
+                    { text: "Learn about a time period and see connections to today", value: "historical" },
+                    { text: "Feel your heart racing and wonder what you'd do in that situation", value: "thriller" }
+                ]
+            },
+            {
+                id: 7,
+                question: "Your ideal main character is someone who:",
+                options: [
+                    { text: "Notices details others miss and pieces together clues", value: "mystery" },
+                    { text: "Has powers/abilities and faces impossible odds", value: "scifi_fantasy" },
+                    { text: "Feels real and flawed, dealing with stuff you can relate to", value: "contemporary" },
+                    { text: "Lives in a different era and shows you what life was really like", value: "historical" },
+                    { text: "Is pushed to their limits and has to make impossible choices", value: "thriller" }
+                ]
+            }
+        ];
+
+        const genreResults = {
+            mystery: {
+                genre: "Mystery/Detective Fiction",
+                description: "You're drawn to puzzles, truth, and figuring things out. Mystery novels will feed that analytical side while keeping you hooked.",
+                why: "Based on your answers, you like using your brain to piece things together and you're not satisfied until you know what really happened. Mystery novels respect your intelligence and challenge you to solve the puzzle alongside (or ahead of) the detective. Plus, they're page-turners that'll keep you reading 'just one more chapter.'",
+                books: [
+                    {
+                        title: "One of Us Is Lying",
+                        author: "Karen M. McManus",
+                        description: "Five students walk into detention, only four walk out alive. Everyone's a suspect with secrets to hide. Fast-paced, modern, and impossible to put down."
+                    },
+                    {
+                        title: "The Curious Incident of the Dog in the Night-Time",
+                        author: "Mark Haddon",
+                        description: "A 15-year-old narrator with autism investigates the death of a neighbor's dog and uncovers family secrets. Unique perspective and genuinely clever mystery."
+                    },
+                    {
+                        title: "And Then There Were None",
+                        author: "Agatha Christie",
+                        description: "Ten strangers trapped on an island, accused of past crimes, start dying one by one. A classic locked-room mystery that invented half the tropes you see today."
+                    }
+                ]
+            },
+            scifi_fantasy: {
+                genre: "Science Fiction/Fantasy",
+                description: "You're ready to escape reality and explore worlds where anything is possible. Sci-fi and fantasy let you think big and imagine beyond everyday life.",
+                why: "Your answers show you like exploring 'what if' scenarios and aren't afraid of complex world-building. Sci-fi and fantasy offer escape, sure, but they also let you think about big questions (power, humanity, progress, morality) through the safety of dragons or spaceships. These genres take your imagination seriously.",
+                books: [
+                    {
+                        title: "Ender's Game",
+                        author: "Orson Scott Card",
+                        description: "A kid genius is trained to fight an alien war through increasingly complex simulations. Raises questions about manipulation, warfare, and what it means to win."
+                    },
+                    {
+                        title: "The Hunger Games",
+                        author: "Suzanne Collins",
+                        description: "Teens forced to fight to the death on live TV in a dystopian future. Not just action—it's sharp commentary on media, power, and survival."
+                    },
+                    {
+                        title: "Six of Crows",
+                        author: "Leigh Bardugo",
+                        description: "A crew of criminals attempts an impossible heist in a fantasy world with magic, political intrigue, and complex characters. Ocean's Eleven meets fantasy."
+                    }
+                ]
+            },
+            contemporary: {
+                genre: "Contemporary/Realistic Fiction",
+                description: "You want stories that feel real—characters dealing with actual problems, emotions, and growth. Contemporary fiction holds up a mirror to life.",
+                why: "You're interested in people, relationships, and the messy reality of being human. Contemporary novels don't need dragons or murder mysteries to be compelling—they find the drama in everyday life and help you process your own experiences. These books make you feel less alone and more understood.",
+                books: [
+                    {
+                        title: "The Perks of Being a Wallflower",
+                        author: "Stephen Chbosky",
+                        description: "An introspective high schooler navigates friendship, trauma, and coming-of-age through letters. Honest, emotional, and deeply relatable."
+                    },
+                    {
+                        title: "Eleanor & Park",
+                        author: "Rainbow Rowell",
+                        description: "Two misfit teens fall in love on the school bus in 1986. Deals with abuse, identity, and first love without being preachy or predictable."
+                    },
+                    {
+                        title: "The Hate U Give",
+                        author: "Angie Thomas",
+                        description: "A teen witnesses the police shooting of her childhood friend and must decide whether to speak out. Timely, powerful, and completely engaging."
+                    }
+                ]
+            },
+            historical: {
+                genre: "Historical Fiction",
+                description: "You want to learn while being entertained. Historical fiction brings the past to life and shows you how history shaped the world we live in.",
+                why: "Your answers suggest you're curious about how things got to be the way they are and you appreciate context. Historical fiction gives you the 'why' behind the dates you memorized in history class, with actual human drama attached. You'll learn things without it feeling like homework.",
+                books: [
+                    {
+                        title: "The Book Thief",
+                        author: "Markus Zusak",
+                        description: "A young girl in Nazi Germany steals books and shares them during WWII, narrated by Death. Beautiful writing and a perspective you haven't seen before."
+                    },
+                    {
+                        title: "Code Name Verity",
+                        author: "Elizabeth Wein",
+                        description: "Two young women—a pilot and a spy—in WWII. Their friendship story told through confessions written under torture. Heartbreaking and brilliant."
+                    },
+                    {
+                        title: "All the Light We Cannot See",
+                        author: "Anthony Doerr",
+                        description: "A blind French girl and a German boy's lives intersect in occupied France during WWII. Gorgeous prose and a story about humanity in dark times."
+                    }
+                ]
+            },
+            thriller: {
+                genre: "Psychological Thriller/Suspense",
+                description: "You want your heart racing and your mind working. Thrillers put characters (and you) under pressure to see what happens when the stakes are life or death.",
+                why: "Based on your answers, you're drawn to intensity, psychological games, and situations where people are tested. Thrillers deliver that adrenaline hit while making you think about morality, survival, and what you'd do in extreme circumstances. They're also genuinely hard to put down.",
+                books: [
+                    {
+                        title: "We Were Liars",
+                        author: "E. Lockhart",
+                        description: "A privileged teen can't remember what happened during a summer accident on her family's private island. Twisty, atmospheric, and gut-punching."
+                    },
+                    {
+                        title: "Gone Girl",
+                        author: "Gillian Flynn",
+                        description: "A wife disappears on her anniversary and the husband becomes the prime suspect. Unreliable narrators, shocking twists, and dark psychology."
+                    },
+                    {
+                        title: "The Girl on the Train",
+                        author: "Paula Hawkins",
+                        description: "A woman on her daily commute witnesses something shocking and becomes entangled in a missing person case. Gripping and full of surprises."
+                    }
+                ]
+            }
+        };
+
+        function GenreQuiz() {
+            const [started, setStarted] = useState(false);
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [answers, setAnswers] = useState({});
+            const [showResults, setShowResults] = useState(false);
+
+            const handleStart = () => {
+                setStarted(true);
+            };
+
+            const handleAnswer = (value) => {
+                const newAnswers = { ...answers, [currentQuestion]: value };
+                setAnswers(newAnswers);
+
+                if (currentQuestion < questions.length - 1) {
+                    setCurrentQuestion(currentQuestion + 1);
+                } else {
+                    setShowResults(true);
+                }
+            };
+
+            const handleRestart = () => {
+                setStarted(false);
+                setCurrentQuestion(0);
+                setAnswers({});
+                setShowResults(false);
+            };
+
+            const calculateResult = () => {
+                const counts = {};
+                Object.values(answers).forEach(answer => {
+                    counts[answer] = (counts[answer] || 0) + 1;
+                });
+
+                let maxCount = 0;
+                let topGenre = 'contemporary';
+                
+                Object.entries(counts).forEach(([genre, count]) => {
+                    if (count > maxCount) {
+                        maxCount = count;
+                        topGenre = genre;
+                    }
+                });
+
+                return genreResults[topGenre];
+            };
+
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+
+            if (!started) {
+                return (
+                    <div className="quiz-container">
+                        <h1>📚 Book Genre Compatibility Quiz</h1>
+                        <p className="subtitle">Find your perfect reading match</p>
+                        <div className="intro">
+                            <p>Not sure what kind of book to pick for your AP Lang independent reading? This quiz will help match you with a genre based on what you're actually interested in—not just what sounds "English class approved."</p>
+                            <p>Answer honestly about your real interests (what you watch, listen to, argue about) and you'll get personalized book recommendations that you might actually want to read.</p>
+                            <p><strong>Takes about 2 minutes. 7 questions. No judgment.</strong></p>
+                        </div>
+                        <button className="start-button" onClick={handleStart}>
+                            Start the Quiz
+                        </button>
+                    </div>
+                );
+            }
+
+            if (showResults) {
+                const result = calculateResult();
+                return (
+                    <div className="quiz-container">
+                        <div className="results">
+                            <h2>Your Results</h2>
+                            <div className="genre-match">
+                                <h3>🎯 {result.genre}</h3>
+                                <p>{result.description}</p>
+                            </div>
+                            
+                            <div className="why-section">
+                                <h4>Why this genre fits you:</h4>
+                                <p>{result.why}</p>
+                            </div>
+
+                            <div className="book-recommendations">
+                                <h4>Recommended Books to Start With:</h4>
+                                {result.books.map((book, index) => (
+                                    <div key={index} className="book">
+                                        <div className="book-title">{book.title}</div>
+                                        <div className="book-author">by {book.author}</div>
+                                        <div className="book-description">{book.description}</div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <button className="restart-button" onClick={handleRestart}>
+                                Take Quiz Again
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="quiz-container">
+                    <h1>📚 Book Genre Quiz</h1>
+                    <div className="progress-bar">
+                        <div className="progress-fill" style={{ width: `${progress}%` }}></div>
+                    </div>
+                    <div className="question">
+                        <h2>{questions[currentQuestion].question}</h2>
+                        <div className="options">
+                            {questions[currentQuestion].options.map((option, index) => (
+                                <button
+                                    key={index}
+                                    className="option-button"
+                                    onClick={() => handleAnswer(option.value)}
+                                >
+                                    {option.text}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<GenreQuiz />);
+    </script>
+</body>
+</html>
